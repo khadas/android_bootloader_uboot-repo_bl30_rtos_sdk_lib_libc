@@ -6,7 +6,7 @@
 #include "aml_printf.h"
 #include "aml_vsnprintf.h"
 
-#if (1 == CONFIG_ARM64)
+#if defined(CONFIG_ARM64) || defined(CONFIG_ARM)
 #include "serial.h"
 #else
 #include "uart.h"
@@ -27,7 +27,7 @@ int printf(const char *fmt, ...)
 	vsnprintf(p, MAX_BUFFER_LEN, fmt, args);
 	va_end(args);
 
-#if (1 == CONFIG_ARM64)
+#if defined(CONFIG_ARM64) || defined(CONFIG_ARM)
 	while (*p) {
 		if ('\n' == *p) {
 			vSerialPutChar(ConsoleSerial, '\r');
@@ -70,7 +70,7 @@ int iprintf(const char *fmt, ...)
 
 int puts(const char *str)
 {
-#if (1 == CONFIG_ARM64)
+#if defined(CONFIG_ARM64) || defined(CONFIG_ARM)
 	return vSerialPutString(ConsoleSerial, str);
 #else
 	return vUartPuts(str);

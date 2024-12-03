@@ -5,7 +5,7 @@
  */
 
 #include "aml_putchar.h"
-#if (1 == CONFIG_ARM64)
+#if defined(CONFIG_ARM64) || defined(CONFIG_ARM)
 #include "serial.h"
 #else
 #include "uart.h"
@@ -13,7 +13,7 @@
 
 int putchar(int c)
 {
-#if (1 == CONFIG_ARM64)
+#if defined(CONFIG_ARM64) || defined(CONFIG_ARM)
 	vSerialPutChar(ConsoleSerial, c);
 #else
 	vUartPutc(c);
