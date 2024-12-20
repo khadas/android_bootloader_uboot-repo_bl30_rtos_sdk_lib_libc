@@ -20,6 +20,7 @@ aml_library_sources(
 	aml_malloc.c
 	aml_calloc.c
 	aml_free.c
+	aml_fls.c
 	aml_fflush.c
 	aml_atoi.c
 	aml_errno.c
