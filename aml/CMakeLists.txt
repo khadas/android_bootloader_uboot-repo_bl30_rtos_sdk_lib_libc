@@ -24,7 +24,6 @@ aml_library_sources(
 	aml_fflush.c
 	aml_atoi.c
 	aml_errno.c
-	aml_impure.c
 	aml_isalpha.c
 	aml_isdigit.c
 	aml_islower.c
@@ -47,6 +46,12 @@ aml_library_sources(
 	aml_strcasecmp.c
 	aml_strncasecmp.c
 	)
+
+if(CONFIG_LIBC_AML_REENT)
+aml_library_sources(
+	aml_impure.c
+	)
+endif()
 
 if(CONFIG_ARM64)
 #memmove is a alias function as memcpy in aml_memcpy.S

@@ -18,4 +18,11 @@ config LIBC_AML_LONG_LONG_PRINT
 	bool "Long long number print supported"
 	help
 	  Long long number print supported
+
+config LIBC_AML_REENT
+	bool "Reent supported"
+	default y
+	help
+	  Reent supported
 endif
+
