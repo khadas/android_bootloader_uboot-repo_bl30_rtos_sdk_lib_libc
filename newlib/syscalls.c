@@ -560,3 +560,10 @@ int _unlink(const char *__path)
 #endif
 }
 
+void _exit(int status)
+{
+	/* infinity loop for exit syscall */
+	while (1)
+		;
+}
+
