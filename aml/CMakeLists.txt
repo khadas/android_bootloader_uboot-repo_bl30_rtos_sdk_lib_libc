@@ -10,7 +10,7 @@ aml_library_include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-if(CONFIG_RISCV_COMM OR CONFIG_RISCV_COMM_SIM)
+if(CONFIG_RISCV_COMM)
 aml_library_sources(
 	aml_strlen.c
 	aml_memcpy.c
@@ -19,6 +19,13 @@ aml_library_sources(
 	aml_printf.c
 	aml_strnlen.c
 	aml_vsnprintf.c
+)
+elseif(CONFIG_RISCV_COMM_SIM)
+aml_library_sources(
+	aml_strlen.c
+	aml_memcpy.c
+	aml_memset.c
+	aml_memcmp.c
 )
 else()
 aml_library_sources(
