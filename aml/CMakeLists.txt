@@ -63,6 +63,8 @@ aml_library_sources(
 	aml_vsnprintf.c
 	aml_strcasecmp.c
 	aml_strncasecmp.c
+	aml_init_array.c
+	aml_fini_array.c
 )
 
 if(CONFIG_LIBC_AML_REENT)
