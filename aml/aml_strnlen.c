@@ -6,11 +6,7 @@
 
 #include "aml_strnlen.h"
 
-#if (1 == CONFIG_ARM64)
 size_t strnlen(const char *s, size_t maxlen)
-#else
-int strnlen(const char *s, int maxlen)
-#endif
 {
 	const char *ss = s;
 
