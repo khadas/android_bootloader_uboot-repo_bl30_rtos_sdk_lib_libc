@@ -5,6 +5,11 @@
  */
 
 #include "aml_memcpy.h"
+#ifdef __ROM_GENERATED__
+#define __AML_MEMCPY_C__
+#include "inner_wrapper_definition.h"
+#endif
+
 
 void *memcpy(void *dest, const void *src, size_t len)
 {

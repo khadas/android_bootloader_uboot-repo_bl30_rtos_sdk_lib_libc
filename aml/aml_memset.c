@@ -5,6 +5,11 @@
  */
 
 #include "aml_memset.h"
+#ifdef __ROM_GENERATED__
+#define __AML_MEMSET_C__
+#include "inner_wrapper_definition.h"
+#endif
+
 
 void *memset(void *dest, int c, size_t len)
 {

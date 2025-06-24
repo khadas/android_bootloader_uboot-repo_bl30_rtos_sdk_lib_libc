@@ -5,6 +5,11 @@
  */
 
 #include "aml_memcmp.h"
+#ifdef __ROM_GENERATED__
+#define __AML_MEMCMP_C__
+#include "inner_wrapper_definition.h"
+#endif
+
 
 int memcmp(const void *s1, const void *s2, size_t n)
 {
