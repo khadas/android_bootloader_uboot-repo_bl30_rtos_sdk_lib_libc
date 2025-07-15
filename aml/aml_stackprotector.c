@@ -19,7 +19,7 @@ uintptr_t __stack_chk_guard = 0x5A5A5A5A;
 
 void __weak additional_message_hook(void *address)
 {
-	printf("stack smashing detected:0x%x\n", address);
+	printf("stack smashing detected:%p\n", address);
 }
 
 void __stack_chk_fail(void)
