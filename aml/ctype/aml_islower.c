@@ -4,11 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "aml_isalpha.h"
-#include "aml_isupper.h"
 #include "aml_islower.h"
+#include <ctype.h>
 
-int isalpha(int c)
+#undef islower
+
+int islower(int c)
 {
-	return islower(c) || isupper(c);
+	return ((__CTYPE_PTR[c+1] & (_U|_L)) == _L);
 }

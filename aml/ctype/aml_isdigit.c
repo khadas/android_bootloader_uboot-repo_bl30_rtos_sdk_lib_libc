@@ -5,8 +5,11 @@
  */
 
 #include "aml_isdigit.h"
+#include <ctype.h>
+
+#undef isdigit
 
 int isdigit(int c)
 {
-	return c >= '0' && c <= '9';
+	return(__CTYPE_PTR[c+1] & _N);
 }

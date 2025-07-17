@@ -7,11 +7,7 @@
 #include <limits.h>
 #include <errno.h>
 #include <stdlib.h>
-#include "aml_strtoul.h"
-#include "aml_isdigit.h"
-#include "aml_isspace.h"
-#include "aml_isalpha.h"
-#include "aml_isupper.h"
+#include <ctype.h>
 
 unsigned long strtoul(const char *nptr, char **endptr, int base)
 {

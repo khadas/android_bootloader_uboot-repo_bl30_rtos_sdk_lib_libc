@@ -4,14 +4,13 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "aml_vsnprintf.h"
 #include <stdio.h>
 #include <stdarg.h>
-#include "aml_vsnprintf.h"
-
-#include "aml_strnlen.h"
-#include "aml_isdigit.h"
 #include <stdarg.h>
 #include <stddef.h>
+#include <ctype.h>
+#include "aml_strnlen.h"
 
 #if CONFIG_LIBC_AML_FLOAT_PRINT
 #define HAS_FLOAT 1

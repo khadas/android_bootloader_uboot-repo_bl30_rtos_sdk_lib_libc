@@ -5,8 +5,11 @@
  */
 
 #include "aml_tolower.h"
+#include <ctype.h>
+
+#undef tolower
 
 int tolower(int c)
 {
-	return c >= 'A' && c <= 'Z' ? c + 'a' - 'A' : c;
+	return isupper(c) ? (c) - 'A' + 'a' : c;
 }

@@ -11,6 +11,8 @@
 extern "C" {
 #endif
 
+const char *__locale_ctype_ptr(void);
+
 #ifdef __cplusplus
 }
 #endif

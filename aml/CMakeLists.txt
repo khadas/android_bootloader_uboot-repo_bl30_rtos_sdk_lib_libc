@@ -20,7 +20,6 @@ aml_library_sources(
 else()
 aml_library_sources(
 	aml_cvt.c
-	aml_ctype.c
 	aml_scanf.c
 	aml_putchar.c
 	aml_fprintf.c
@@ -32,12 +31,13 @@ aml_library_sources(
 	aml_fflush.c
 	aml_atoi.c
 	aml_errno.c
-	aml_isalpha.c
-	aml_isdigit.c
-	aml_islower.c
-	aml_isspace.c
-	aml_isupper.c
-	aml_tolower.c
+	ctype/aml_ctype.c
+	ctype/aml_isalpha.c
+	ctype/aml_isdigit.c
+	ctype/aml_islower.c
+	ctype/aml_isspace.c
+	ctype/aml_isupper.c
+	ctype/aml_tolower.c
 	aml_strcat.c
 	aml_strncat.c
 	aml_strcmp.c

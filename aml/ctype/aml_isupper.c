@@ -5,8 +5,11 @@
  */
 
 #include "aml_isupper.h"
+#include <ctype.h>
+
+#undef isupper
 
 int isupper(int c)
 {
-	return c >= 'A' && c <= 'Z';
+	return ((__CTYPE_PTR[c+1] & (_U|_L)) == _U);
 }

@@ -5,8 +5,11 @@
  */
 
 #include "aml_isspace.h"
+#include <ctype.h>
+
+#undef isspace
 
 int isspace(int c)
 {
-	return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+	return(__CTYPE_PTR[c+1] & _S);
 }

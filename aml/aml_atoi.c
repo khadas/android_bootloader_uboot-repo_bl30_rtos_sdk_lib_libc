@@ -5,8 +5,7 @@
  */
 
 #include "aml_atoi.h"
-#include "aml_isspace.h"
-#include "aml_isdigit.h"
+#include <ctype.h>
 
 int atoi(const char *nptr)
 {
