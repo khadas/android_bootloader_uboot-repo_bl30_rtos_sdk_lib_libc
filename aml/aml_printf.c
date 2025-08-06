@@ -13,9 +13,7 @@
 __attribute__((__weak__)) int iUartBufPuts(const char *s);
 #endif
 
-#define MAX_BUFFER_LEN 512
-
-static char printbuffer[MAX_BUFFER_LEN];
+static char printbuffer[CONFIG_PRINTF_BUFFER_SIZE];
 
 int printf(const char *fmt, ...)
 {
@@ -24,7 +22,7 @@ int printf(const char *fmt, ...)
 	int n = 0;
 
 	va_start(args, fmt);
-	vsnprintf(p, MAX_BUFFER_LEN, fmt, args);
+	vsnprintf(p, CONFIG_PRINTF_BUFFER_SIZE, fmt, args);
 	va_end(args);
 
 #if defined(CONFIG_ARM64) || defined(CONFIG_ARM)

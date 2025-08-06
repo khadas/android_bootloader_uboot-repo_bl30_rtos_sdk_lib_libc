@@ -19,6 +19,13 @@ config LIBC_AML_LONG_LONG_PRINT
 	help
 	  Long long number print supported
 
+config PRINTF_BUFFER_SIZE
+	int "Printf buffer default size"
+	default 512
+	help
+	  This option sets the maximum default size of the buffer used by printf-style
+	  formatting functions (such as vsnprintf or printk).
+
 config LIBC_AML_REENT
 	bool "Reent supported"
 	default y

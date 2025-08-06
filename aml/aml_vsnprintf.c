@@ -26,6 +26,13 @@
 #define HEX_PREP (1 << 5) /* 0x */
 #define UPPERCASE (1 << 6) /* 'ABCDEF' */
 
+#define OUTCHAR(str, end, ch)	\
+	do {		\
+		if ((str) < (end))		\
+			*(str) = (ch);		\
+		(str)++;		\
+	} while (0)
+
 static char *digits = "0123456789abcdefghijklmnopqrstuvwxyz";
 static char *upper_digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -39,85 +46,96 @@ static int skip_atoi(const char **s)
 	return i;
 }
 
-static char *number(char *str, long num, int base, int size, int precision, int type)
+static char *number(char *str, char *end, long long num, int base, int width, int precision, int type)
 {
-	char c, sign, tmp[66];
-	char *dig = digits;
 	int i;
+	char *dig = digits;
+	char c, sign, tmp[66];
+	unsigned long long unum;
 
 	if (type & UPPERCASE)
 		dig = upper_digits;
 	if (type & LEFT)
 		type &= ~ZEROPAD;
 	if (base < 2 || base > 36)
-		return 0;
+		return NULL;
 
 	c = (type & ZEROPAD) ? '0' : ' ';
 	sign = 0;
+
 	if (type & SIGN) {
 		if (num < 0) {
 			sign = '-';
-			num = -num;
-			size--;
-		} else if (type & PLUS) {
-			sign = '+';
-			size--;
-		} else if (type & SPACE) {
-			sign = ' ';
-			size--;
+			unum = (-num);
+			width--;
+		} else {
+			unum = (unsigned long long)num;
+			if (type & PLUS) {
+				sign = '+';
+				width--;
+			} else if (type & SPACE) {
+				sign = ' ';
+				width--;
+			}
 		}
-	}
+	} else
+		unum = (unsigned long long)num;
 
 	if (type & HEX_PREP) {
 		if (base == 16)
-			size -= 2;
+			width -= 2;
 		else if (base == 8)
-			size--;
+			width--;
 	}
 
 	i = 0;
 
-	if (num == 0)
+	if (unum == 0)
 		tmp[i++] = '0';
 	else {
-		while (num != 0) {
-			tmp[i++] = dig[((unsigned long)num) % (unsigned int)base];
-			num = ((unsigned long)num) / (unsigned int)base;
+		while (unum != 0) {
+			tmp[i++] = dig[unum % (unsigned int)base];
+			unum /= (unsigned int)base;
 		}
 	}
 
 	if (i > precision)
 		precision = i;
-	size -= precision;
+	width -= precision;
+
 	if (!(type & (ZEROPAD | LEFT)))
-		while (size-- > 0)
-			*str++ = ' ';
+		while (width-- > 0)
+			OUTCHAR(str, end, ' ');
+
 	if (sign)
-		*str++ = sign;
+		OUTCHAR(str, end, sign);
 
 	if (type & HEX_PREP) {
 		if (base == 8)
-			*str++ = '0';
+			OUTCHAR(str, end, '0');
 		else if (base == 16) {
-			*str++ = '0';
-			*str++ = digits[33];
+			OUTCHAR(str, end, '0');
+			OUTCHAR(str, end, digits[33]);
 		}
 	}
 
 	if (!(type & LEFT))
-		while (size-- > 0)
-			*str++ = c;
+		while (width-- > 0)
+			OUTCHAR(str, end, c);
+
 	while (i < precision--)
-		*str++ = '0';
+		OUTCHAR(str, end, '0');
+
 	while (i-- > 0)
-		*str++ = tmp[i];
-	while (size-- > 0)
-		*str++ = ' ';
+		OUTCHAR(str, end, tmp[i]);
+
+	while (width-- > 0)
+		OUTCHAR(str, end, ' ');
 
 	return str;
 }
 
-static char *eaddr(char *str, unsigned char *addr, int size, int precision, int type)
+static char *eaddr(char *str, char *end, unsigned char *addr, int width, int precision, int type)
 {
 	char tmp[24];
 	char *dig = digits;
@@ -134,17 +152,17 @@ static char *eaddr(char *str, unsigned char *addr, int size, int precision, int 
 	}
 
 	if (!(type & LEFT))
-		while (len < size--)
-			*str++ = ' ';
+		while (len < width--)
+			OUTCHAR(str, end, ' ');
 	for (i = 0; i < len; ++i)
-		*str++ = tmp[i];
-	while (len < size--)
-		*str++ = ' ';
+		OUTCHAR(str, end, tmp[i]);
+	while (len < width--)
+		OUTCHAR(str, end, ' ');
 
 	return str;
 }
 
-static char *iaddr(char *str, unsigned char *addr, int size, int precision, int type)
+static char *iaddr(char *str, char *end, unsigned char *addr, int width, int precision, int type)
 {
 	char tmp[24];
 	int i, n, len;
@@ -173,12 +191,12 @@ static char *iaddr(char *str, unsigned char *addr, int size, int precision, int 
 	}
 
 	if (!(type & LEFT))
-		while (len < size--)
-			*str++ = ' ';
+		while (len < width--)
+			OUTCHAR(str, end, ' ');
 	for (i = 0; i < len; ++i)
-		*str++ = tmp[i];
-	while (len < size--)
-		*str++ = ' ';
+		OUTCHAR(str, end, tmp[i]);
+	while (len < width--)
+		OUTCHAR(str, end, ' ');
 
 	return str;
 }
@@ -329,7 +347,7 @@ static void cropzeros(char *buffer)
 	}
 }
 
-static char *flt(char *str, double num, int size, int precision, char fmt, int flags)
+static char *flt(char *str, char *end, double num, int width, int precision, char fmt, int flags)
 {
 	char tmp[80];
 	char c, sign;
@@ -346,13 +364,13 @@ static char *flt(char *str, double num, int size, int precision, char fmt, int f
 		if (num < 0.0) {
 			sign = '-';
 			num = -num;
-			size--;
+			width--;
 		} else if (flags & PLUS) {
 			sign = '+';
-			size--;
+			width--;
 		} else if (flags & SPACE) {
 			sign = ' ';
-			size--;
+			width--;
 		}
 	}
 
@@ -371,30 +389,31 @@ static char *flt(char *str, double num, int size, int precision, char fmt, int f
 	n = strnlen(tmp, 256);
 
 	// Output number with alignment and padding
-	size -= n;
+	width -= n;
 	if (!(flags & (ZEROPAD | LEFT)))
-		while (size-- > 0)
-			*str++ = ' ';
+		while (width-- > 0)
+			OUTCHAR(str, end, ' ');
 	if (sign)
-		*str++ = sign;
+		OUTCHAR(str, end, sign);
 	if (!(flags & LEFT))
-		while (size-- > 0)
-			*str++ = c;
+		while (width-- > 0)
+			OUTCHAR(str, end, c);
 	for (i = 0; i < n; i++)
-		*str++ = tmp[i];
-	while (size-- > 0)
-		*str++ = ' ';
+		OUTCHAR(str, end, tmp[i]);
+	while (width-- > 0)
+		OUTCHAR(str, end, ' ');
 
 	return str;
 }
 
 int vsnprintf(char *buf, size_t size, const char *fmt, va_list args)
 {
-	int len;
-	unsigned long num;
-	int i, base;
-	char *str;
+	int i, sl, base;
+	long long num;
 	char *s;
+	char *end;
+	char *str;
+	char ch;
 
 	int flags; // Flags to number()
 
@@ -402,9 +421,12 @@ int vsnprintf(char *buf, size_t size, const char *fmt, va_list args)
 	int precision; // Min. # of digits for integers; max number of chars for from string
 	int qualifier; // 'h', 'l', or 'L' for integer fields
 
-	for (str = buf; *fmt; fmt++) {
+	str = buf;
+	end = buf + (size - 1);
+
+	for (; *fmt; fmt++) {
 		if (*fmt != '%') {
-			*str++ = *fmt;
+			OUTCHAR(str, end, *fmt);
 			continue;
 		}
 
@@ -478,24 +500,25 @@ repeat:
 		case 'c':
 			if (!(flags & LEFT))
 				while (--field_width > 0)
-					*str++ = ' ';
-			*str++ = (unsigned char)va_arg(args, int);
+					OUTCHAR(str, end, ' ');
+			ch = (unsigned char)va_arg(args, int);
+			OUTCHAR(str, end, ch);
 			while (--field_width > 0)
-				*str++ = ' ';
+				OUTCHAR(str, end, ' ');
 			continue;
 
 		case 's':
 			s = va_arg(args, char *);
 			if (!s)
 				s = "<NULL>";
-			len = strnlen(s, size - (str-buf) - 1);
+			sl = strnlen(s, size);
 			if (!(flags & LEFT))
-				while (len < field_width--)
-					*str++ = ' ';
-			for (i = 0; i < len; ++i)
-				*str++ = *s++;
-			while (len < field_width--)
-				*str++ = ' ';
+				while (sl < field_width--)
+					OUTCHAR(str, end, ' ');
+			for (i = 0; i < sl; ++i)
+				OUTCHAR(str, end, *s++);
+			while (sl < field_width--)
+				OUTCHAR(str, end, ' ');
 			continue;
 
 		case 'p':
@@ -503,7 +526,7 @@ repeat:
 				field_width = 2 * sizeof(void *);
 				flags |= ZEROPAD;
 			}
-			str = number(str, (unsigned long)va_arg(args, void *), 16, field_width,
+			str = number(str, end, (unsigned long)va_arg(args, void *), 16, field_width,
 				precision, flags);
 			continue;
 
@@ -512,10 +535,10 @@ repeat:
 
 		case 'a':
 			if (qualifier == 'l')
-				str = eaddr(str, va_arg(args, unsigned char *), field_width,
+				str = eaddr(str, end, va_arg(args, unsigned char *), field_width,
 					precision, flags);
 			else
-				str = iaddr(str, va_arg(args, unsigned char *), field_width,
+				str = iaddr(str, end, va_arg(args, unsigned char *), field_width,
 					precision, flags);
 			continue;
 
@@ -540,7 +563,7 @@ repeat:
 
 #if HAS_FLOAT
 		case 'f':
-			str = flt(str, va_arg(args, double), field_width, precision, *fmt,
+			str = flt(str, end, va_arg(args, double), field_width, precision, *fmt,
 				flags | SIGN);
 			continue;
 
@@ -548,16 +571,19 @@ repeat:
 
 		default:
 			if (*fmt != '%')
-				*str++ = '%';
+				OUTCHAR(str, end, '%');
 			if (*fmt)
-				*str++ = *fmt;
+				OUTCHAR(str, end, *fmt);
 			else
 				--fmt;
 			continue;
 		}
 
 		if (qualifier == 'l')
-			num = va_arg(args, unsigned long);
+			if (flags & SIGN)
+				num = va_arg(args, signed long);
+			else
+				num = va_arg(args, unsigned long);
 #if CONFIG_LIBC_AML_LONG_LONG_PRINT
 		else if (qualifier == 'j')
 			if (flags & SIGN)
@@ -570,9 +596,13 @@ repeat:
 		else
 			num = va_arg(args, unsigned int);
 
-		str = number(str, num, base, field_width, precision, flags);
+		str = number(str, end, num, base, field_width, precision, flags);
 	}
 
-	*str = '\0';
-	return str - buf;
+	if (str < end)
+		*str = '\0';
+	else
+		*end = '\0';
+
+	return (int)(end - buf);
 }
