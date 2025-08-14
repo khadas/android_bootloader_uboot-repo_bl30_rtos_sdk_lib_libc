@@ -10,7 +10,7 @@ aml_library_include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}
 )
 
-if(CONFIG_RISCV_COMM OR CONFIG_RISCV_COMM_SIM)
+if(CONFIG_COMM OR CONFIG_COMM_SIM)
 aml_library_sources(
 	aml_strlen.c
 	aml_memcpy.c
@@ -79,7 +79,7 @@ aml_library_sources(
 	)
 
 endif()
-endif() # CONFIG_RISCV_COMM
+endif() # CONFIG_COMM
 if(CONFIG_STACK_PROTECTOR_STRONG)
 aml_library_sources(
 	aml_stackprotector.c
