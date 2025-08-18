@@ -11,8 +11,6 @@
 extern "C" {
 #endif
 
-#include <stddef.h>
-
 char *strcpy(char *dst, const char *src);
 
 #ifdef __cplusplus
