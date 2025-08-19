@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <ctype.h>
 #include "aml_strnlen.h"
+#include "uint64_divmod.h"
 
 #if CONFIG_LIBC_AML_FLOAT_PRINT
 #define HAS_FLOAT 1
@@ -33,6 +34,7 @@
 		(str)++;		\
 	} while (0)
 
+
 static char *digits = "0123456789abcdefghijklmnopqrstuvwxyz";
 static char *upper_digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
@@ -46,12 +48,42 @@ static int skip_atoi(const char **s)
 	return i;
 }
 
-static char *number(char *str, char *end, long long num, int base, int width, int precision, int type)
+#ifdef CONFIG_LIBC_AML_LONG_LONG_PRINT
+static int divide(unsigned long long *n, int base)
+#else
+static int divide(unsigned long *n, int base)
+#endif
+{
+	int res;
+
+    /* optimized for processor which does not support divide instructions. */
+#ifdef CONFIG_LIBC_AML_LONG_LONG_PRINT
+	res = uint64_divmod(n, base);
+#else
+	res = (int)((*n) % base);
+	*n = (long)((*n) / base);
+#endif
+
+	return res;
+}
+
+
+static char *number(char *str, char *end,
+#ifdef CONFIG_LIBC_AML_LONG_LONG_PRINT
+	long long num,
+#else
+	long num,
+#endif
+	int base, int width, int precision, int type)
 {
 	int i;
 	char *dig = digits;
-	char c, sign, tmp[66];
-	unsigned long long unum;
+	char c, sign;
+#ifdef CONFIG_LIBC_AML_LONG_LONG_PRINT
+	char tmp[64];
+#else
+	char tmp[32];
+#endif
 
 	if (type & UPPERCASE)
 		dig = upper_digits;
@@ -66,10 +98,9 @@ static char *number(char *str, char *end, long long num, int base, int width, in
 	if (type & SIGN) {
 		if (num < 0) {
 			sign = '-';
-			unum = (-num);
+			num = (-num);
 			width--;
 		} else {
-			unum = (unsigned long long)num;
 			if (type & PLUS) {
 				sign = '+';
 				width--;
@@ -78,8 +109,7 @@ static char *number(char *str, char *end, long long num, int base, int width, in
 				width--;
 			}
 		}
-	} else
-		unum = (unsigned long long)num;
+	}
 
 	if (type & HEX_PREP) {
 		if (base == 16)
@@ -90,13 +120,11 @@ static char *number(char *str, char *end, long long num, int base, int width, in
 
 	i = 0;
 
-	if (unum == 0)
+	if (num == 0)
 		tmp[i++] = '0';
 	else {
-		while (unum != 0) {
-			tmp[i++] = dig[unum % (unsigned int)base];
-			unum /= (unsigned int)base;
-		}
+		while (num != 0)
+			tmp[i++] = dig[divide(&num, base)];
 	}
 
 	if (i > precision)
@@ -409,7 +437,11 @@ static char *flt(char *str, char *end, double num, int width, int precision, cha
 int vsnprintf(char *buf, size_t size, const char *fmt, va_list args)
 {
 	int i, sl, base;
+#ifdef CONFIG_LIBC_AML_LONG_LONG_PRINT
 	long long num;
+#else
+	long num;
+#endif
 	char *s;
 	char *end;
 	char *str;

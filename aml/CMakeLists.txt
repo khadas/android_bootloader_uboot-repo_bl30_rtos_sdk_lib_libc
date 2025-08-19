@@ -90,6 +90,7 @@ endif()
 aml_library_link_libraries(arch__${ARCH})
 aml_library_link_libraries(drivers)
 aml_library_link_libraries(kernel__${KERNEL})
+aml_library_link_libraries(libc__common)
 
 aml_link_libraries()
 
