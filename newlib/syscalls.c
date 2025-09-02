@@ -26,6 +26,7 @@
 #else
 #include <uart.h>
 #endif
+#include "common.h"
 
 #if !defined(_COMPILING_NEWLIB) && !defined(_LIBC)
 #define _COMPILING_NEWLIB
@@ -562,6 +563,8 @@ int _unlink(const char *__path)
 
 void _exit(int status)
 {
+	UNUSED_PARAM(status);
+
 	/* infinity loop for exit syscall */
 	while (1)
 		;
