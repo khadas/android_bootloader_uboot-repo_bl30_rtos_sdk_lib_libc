@@ -546,6 +546,9 @@ int _link(const char *oldpath, const char *newpath)
 #if CONFIG_VFS
 	return vfs_link(oldpath, newpath);
 #else
+	UNUSED_PARAM(oldpath);
+	UNUSED_PARAM(newpath);
+
 	errno = ENOENT;
 	return -1;
 #endif
@@ -556,6 +559,8 @@ int _unlink(const char *__path)
 #if CONFIG_VFS
 	return vfs_remove(__path);
 #else
+	UNUSED_PARAM(__path);
+
 	errno = ENOENT;
 	return -1;
 #endif
