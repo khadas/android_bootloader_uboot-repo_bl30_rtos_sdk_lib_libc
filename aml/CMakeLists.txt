@@ -58,6 +58,12 @@ aml_library_sources(
 	aml_strchr.c
 )
 
+set_source_files_properties(
+	aml_vsnprintf.c
+	PROPERTIES COMPILE_FLAGS
+	"-Wno-implicit-fallthrough"
+)
+
 if(CONFIG_LIBC_AML_REENT)
 aml_library_sources(
 	aml_impure.c

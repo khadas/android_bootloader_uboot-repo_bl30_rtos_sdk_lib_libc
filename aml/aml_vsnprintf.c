@@ -56,7 +56,7 @@ static int divide(unsigned long *n, int base)
 {
 	int res;
 
-    /* optimized for processor which does not support divide instructions. */
+	/* optimized for processor which does not support divide instructions. */
 #ifdef CONFIG_LIBC_AML_LONG_LONG_PRINT
 	res = uint64_divmod(n, base);
 #else
@@ -67,14 +67,13 @@ static int divide(unsigned long *n, int base)
 	return res;
 }
 
-
 static char *number(char *str, char *end,
 #ifdef CONFIG_LIBC_AML_LONG_LONG_PRINT
-	long long num,
+	unsigned long long num,
 #else
-	long num,
+	unsigned long num,
 #endif
-	int base, int width, int precision, int type)
+	int base, int qualifier, int width, int precision, int type)
 {
 	int i;
 	char *dig = digits;
@@ -96,18 +95,35 @@ static char *number(char *str, char *end,
 	sign = 0;
 
 	if (type & SIGN) {
-		if (num < 0) {
-			sign = '-';
-			num = (-num);
-			width--;
-		} else {
-			if (type & PLUS) {
+		switch (qualifier) {
+		case 'L':
+		case 'l':
+			if ((long)num < 0) {
+				sign = '-';
+				num = (unsigned long)-num;
+				width--;
+			} else if (type & PLUS) {
 				sign = '+';
 				width--;
 			} else if (type & SPACE) {
 				sign = ' ';
 				width--;
 			}
+			break;
+		case 0:
+		default:
+			if ((int)num < 0) {
+				sign = '-';
+				num = (unsigned int)-num;
+				width--;
+			} else if (type & PLUS) {
+				sign = '+';
+				width--;
+			} else if (type & SPACE) {
+				sign = ' ';
+				width--;
+			}
+			break;
 		}
 	}
 
@@ -163,7 +179,7 @@ static char *number(char *str, char *end,
 	return str;
 }
 
-static char *eaddr(char *str, char *end, unsigned char *addr, int width, int precision, int type)
+static char *eaddr(char *str, char *end, unsigned char *addr, int width, int type)
 {
 	char tmp[24];
 	char *dig = digits;
@@ -190,7 +206,7 @@ static char *eaddr(char *str, char *end, unsigned char *addr, int width, int pre
 	return str;
 }
 
-static char *iaddr(char *str, char *end, unsigned char *addr, int width, int precision, int type)
+static char *iaddr(char *str, char *end, unsigned char *addr, int width, int type)
 {
 	char tmp[24];
 	int i, n, len;
@@ -231,14 +247,58 @@ static char *iaddr(char *str, char *end, unsigned char *addr, int width, int pre
 
 char *ecvtbuf(double arg, int ndigits, int *decpt, int *sign, char *buf);
 char *fcvtbuf(double arg, int ndigits, int *decpt, int *sign, char *buf);
-static void ee_bufcpy(char *d, char *s, int count);
 
-void ee_bufcpy(char *pd, char *ps, int count)
+#if HAS_FLOAT
+static void ee_bufcpy(char *pd, char *ps, int count)
 {
 	char *pe = ps + count;
 
 	while (ps != pe)
 		*pd++ = *ps++;
+}
+
+static void decimal_point(char *buffer)
+{
+	while (*buffer) {
+		if (*buffer == '.')
+			return;
+		if (*buffer == 'e' || *buffer == 'E')
+			break;
+		buffer++;
+	}
+
+	if (*buffer) {
+		int n = strnlen(buffer, 256);
+
+		while (n > 0) {
+			buffer[n + 1] = buffer[n];
+			n--;
+		}
+
+		*buffer = '.';
+	} else {
+		*buffer++ = '.';
+		*buffer = '\0';
+	}
+}
+
+static void cropzeros(char *buffer)
+{
+	char *stop;
+
+	while (*buffer && *buffer != '.')
+		buffer++;
+	if (*buffer++) {
+		while (*buffer && *buffer != 'e' && *buffer != 'E')
+			buffer++;
+		stop = buffer--;
+		while (*buffer == '0')
+			buffer--;
+		if (*buffer == '.')
+			buffer--;
+		while (buffer != stop)
+			*++buffer = 0;
+	}
 }
 
 static void parse_float(double value, char *buffer, char fmt, int precision)
@@ -331,50 +391,6 @@ static void parse_float(double value, char *buffer, char fmt, int precision)
 	*buffer = '\0';
 }
 
-static void decimal_point(char *buffer)
-{
-	while (*buffer) {
-		if (*buffer == '.')
-			return;
-		if (*buffer == 'e' || *buffer == 'E')
-			break;
-		buffer++;
-	}
-
-	if (*buffer) {
-		int n = strnlen(buffer, 256);
-
-		while (n > 0) {
-			buffer[n + 1] = buffer[n];
-			n--;
-		}
-
-		*buffer = '.';
-	} else {
-		*buffer++ = '.';
-		*buffer = '\0';
-	}
-}
-
-static void cropzeros(char *buffer)
-{
-	char *stop;
-
-	while (*buffer && *buffer != '.')
-		buffer++;
-	if (*buffer++) {
-		while (*buffer && *buffer != 'e' && *buffer != 'E')
-			buffer++;
-		stop = buffer--;
-		while (*buffer == '0')
-			buffer--;
-		if (*buffer == '.')
-			buffer--;
-		while (buffer != stop)
-			*++buffer = 0;
-	}
-}
-
 static char *flt(char *str, char *end, double num, int width, int precision, char fmt, int flags)
 {
 	char tmp[80];
@@ -433,14 +449,15 @@ static char *flt(char *str, char *end, double num, int width, int precision, cha
 
 	return str;
 }
+#endif
 
 int vsnprintf(char *buf, size_t size, const char *fmt, va_list args)
 {
 	int i, sl, base;
 #ifdef CONFIG_LIBC_AML_LONG_LONG_PRINT
-	long long num;
+	unsigned long long num;
 #else
-	long num;
+	unsigned long num;
 #endif
 	char *s;
 	char *end;
@@ -558,20 +575,20 @@ repeat:
 				field_width = 2 * sizeof(void *);
 				flags |= ZEROPAD;
 			}
-			str = number(str, end, (unsigned long)va_arg(args, void *), 16, field_width,
+			str = number(str, end,
+				(unsigned long)va_arg(args, void *), 16, qualifier, field_width,
 				precision, flags);
 			continue;
 
 		case 'A':
 			flags |= UPPERCASE;
-
 		case 'a':
 			if (qualifier == 'l')
-				str = eaddr(str, end, va_arg(args, unsigned char *), field_width,
-					precision, flags);
+				str = eaddr(str, end,
+					va_arg(args, unsigned char *), field_width, flags);
 			else
-				str = iaddr(str, end, va_arg(args, unsigned char *), field_width,
-					precision, flags);
+				str = iaddr(str, end,
+					va_arg(args, unsigned char *), field_width, flags);
 			continue;
 
 		// Integer number formats - set up the flags and "break"
@@ -581,7 +598,6 @@ repeat:
 
 		case 'X':
 			flags |= UPPERCASE;
-
 		case 'x':
 			base = 16;
 			break;
@@ -628,7 +644,7 @@ repeat:
 		else
 			num = va_arg(args, unsigned int);
 
-		str = number(str, end, num, base, field_width, precision, flags);
+		str = number(str, end, num, base, qualifier, field_width, precision, flags);
 	}
 
 	if (str < end)
