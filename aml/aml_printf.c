@@ -54,17 +54,7 @@ int printf(const char *fmt, ...)
 	return n;
 }
 
-int iprintf(const char *fmt, ...)
-{
-	va_list args;
-	int n = 0;
-
-	va_start(args, fmt);
-	n = printf(fmt, args);
-	va_end(args);
-
-	return n;
-}
+int iprintf(const char *, ...)	__attribute__((__alias__("printf")));
 
 int puts(const char *str)
 {
