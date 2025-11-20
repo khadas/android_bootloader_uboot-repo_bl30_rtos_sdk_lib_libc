@@ -11,8 +11,6 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
-#include <FreeRTOS.h>
-#include <task.h>
 #if CONFIG_VFS
 #include <sys_vfs.h>
 #else
@@ -27,6 +25,8 @@
 #include <uart.h>
 #endif
 #include "common.h"
+#include <FreeRTOS.h>
+#include <task.h>
 
 #if !defined(_COMPILING_NEWLIB) && !defined(_LIBC)
 #define _COMPILING_NEWLIB
@@ -110,8 +110,7 @@ static inline int remap_handle_r(int fh, unsigned int type)
 static inline int alloc_file(unsigned int type)
 {
 	int i = 0;
-	unsigned long flags;
-	portIRQ_SAVE(flags);
+
 	for (i = 0; i < MAX_OPEN_FILES; i++) {
 		if (_is_stdio(i))
 			continue;
@@ -122,19 +121,16 @@ static inline int alloc_file(unsigned int type)
 	}
 	i = -1;
 _exit_fun:
-	portIRQ_RESTORE(flags);
+
 	return i;
 }
 
 static inline void free_file(int fh)
 {
-	unsigned long flags;
-	portIRQ_SAVE(flags);
 	if (fh > 0 && fh < MAX_OPEN_FILES) {
 		openfiles[fh].flg = 0;
 		openfiles[fh].handle = 0;
 	}
-	portIRQ_RESTORE(flags);
 }
 
 int _fstat(int file, struct stat *st)
@@ -273,7 +269,6 @@ int _write(int file, const void *ptr, size_t len)
 	int myhan = remap_handle(file);
 	signed char *pxNext = NULL;
 	size_t i = 0;
-	unsigned long flags;
 
 	if (myhan < 0) {
 		errno = EBADF;
@@ -292,7 +287,6 @@ int _write(int file, const void *ptr, size_t len)
 		}
 #endif
 		/* Send each character in the string, one at a time. */
-		portIRQ_SAVE(flags);
 		pxNext = (signed char *)ptr;
 		while (i < len && *pxNext) {
 #if defined(CONFIG_ARM64) || defined(CONFIG_ARM)
@@ -308,7 +302,7 @@ int _write(int file, const void *ptr, size_t len)
 			pxNext++;
 			i++;
 		}
-		portIRQ_RESTORE(flags);
+
 		return i;
 	}
 
