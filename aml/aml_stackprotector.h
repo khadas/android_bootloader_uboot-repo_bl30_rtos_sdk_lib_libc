@@ -11,6 +11,8 @@
 extern "C" {
 #endif
 
+void additional_message_hook(void *address);
+
 void __stack_chk_fail(void);
 
 #ifdef __cplusplus
